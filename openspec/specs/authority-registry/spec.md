@@ -2,21 +2,21 @@
 
 ## Propósito
 
-Catálogo de 21 autoridades oficiales FBCB-UNL (período 2026-2030) con tratamientos formales derivados del cargo, garantizando consistencia género-cargo. 10 autoridades de FBCB + 11 de Rectorado UNL.
+Catálogo embebido de 21 autoridades oficiales FBCB-UNL (período 2026-2030) con tratamientos formales derivados del cargo, garantizando consistencia género-cargo. 10 autoridades de FBCB + 11 de Rectorado UNL. Cada entrada se identifica por `id` y lleva `nombre`, `cargo`, `tratamiento` y `ambito` (`"FBCB"` o `"Rectorado UNL"`).
 
 ## Requisitos
 
 ### Requirement: Catálogo de autoridades FBCB (10)
 
-El sistema **DEBE** incluir las 10 autoridades de la Facultad de Bioquímica y Ciencias Biológicas con su tratamiento formal, nombre completo, cargo y facultad de pertenencia.
+El sistema **DEBE** incluir las 10 autoridades de la Facultad de Bioquímica y Ciencias Biológicas con su tratamiento formal, nombre completo, cargo y ámbito `"FBCB"`.
 
 #### Scenario: Autoridades FBCB listadas correctamente
 
 - DADO el registro de autoridades cargado
-- CUANDO se consultan las autoridades de FBCB
+- CUANDO se consultan las autoridades con ámbito FBCB
 - ENTONCES se encuentran exactamente 10 entradas
-- Y cada entrada tiene: nombre completo, tratamiento formal, cargo, facultad "FBCB"
-- Y los tratamientos respetan género del cargo (ej. "Señor Decano", "Señora Secretaria", "Señor Jefe", "Señora Jefa")
+- Y cada entrada tiene: `id`, nombre completo, tratamiento formal, cargo y ámbito `"FBCB"`
+- Y los tratamientos respetan género del cargo (ej. "Señor Decano", "Señora Vicedecana", "Señor Secretario de Ciencia y Técnica", "Señora Directora de Asuntos Estudiantiles")
 
 #### Scenario: Tratamientos formales FBCB consistentes
 
@@ -26,24 +26,25 @@ El sistema **DEBE** incluir las 10 autoridades de la Facultad de Bioquímica y C
 - DADA la autoridad "Secretaria Administrativa" (femenino)
 - CUANDO se obtiene su tratamiento
 - ENTONCES es "Señora Secretaria Administrativa"
-- DADA la autoridad "Jefe de Personal" (masculino)
+- DADA la autoridad "Secretario de Ciencia y Técnica" (masculino)
 - CUANDO se obtiene su tratamiento
-- ENTONCES es "Señor Jefe de Personal"
-- DADA la autoridad "Jefa de Alumnado" (femenino)
+- ENTONCES es "Señor Secretario de Ciencia y Técnica"
+- DADA la autoridad "Directora de Asuntos Estudiantiles" (femenino)
 - CUANDO se obtiene su tratamiento
-- ENTONCES es "Señora Jefa de Alumnado"
+- ENTONCES es "Señora Directora de Asuntos Estudiantiles"
 
 ### Requirement: Catálogo de autoridades Rectorado UNL (11)
 
-El sistema **DEBE** incluir las 11 autoridades del Rectorado de la Universidad Nacional del Litoral con su tratamiento formal, nombre completo, cargo y facultad de pertenencia "Rectorado UNL".
+El sistema **DEBE** incluir las 11 autoridades del Rectorado de la Universidad Nacional del Litoral con su tratamiento formal, nombre completo, cargo y ámbito `"Rectorado UNL"`.
 
 #### Scenario: Autoridades Rectorado UNL listadas correctamente
 
 - DADO el registro de autoridades cargado
-- CUANDO se consultan las autoridades de Rectorado UNL
+- CUANDO se consultan las autoridades con ámbito distinto de FBCB
 - ENTONCES se encuentran exactamente 11 entradas
-- Y cada entrada tiene: nombre completo, tratamiento formal, cargo, facultad "Rectorado UNL"
+- Y cada entrada tiene: `id`, nombre completo, tratamiento formal, cargo y ámbito `"Rectorado UNL"`
 - Y los tratamientos respetan género del cargo
+- Y la máxima autoridad figura como "Señora Rectora" (Prof. Laura Tarabella)
 
 ### Requirement: Total de 21 autoridades
 
@@ -57,57 +58,55 @@ El sistema **DEBE** exponer exactamente 21 autoridades en el catálogo completo 
 
 ### Requirement: Renderizado de bloque de destinatario
 
-El sistema **DEBE** formatear el bloque de destinatario en la nota como:
-```
-[Tratamiento formal] de la
-[Facultad]
-<strong>[Nombre completo]</strong>
-S / D
-<span style="font-size:12px;color:#666;">([Facultad] — UNL)</span>
-```
+El sistema **DEBE** formatear el bloque de destinatario en la nota a partir de la autoridad seleccionada: línea de tratamiento y unidad académica, nombre completo en negrita, `S / D` y —solo para autoridades FBCB— la línea `(FBCB — UNL)` en gris. La unidad académica es "Facultad de Bioquímica y Ciencias Biológicas" para el ámbito FBCB y "Rectorado de la Universidad Nacional del Litoral" para el ámbito Rectorado UNL. Sin autoridad seleccionada, el sistema **DEBE** mostrar el placeholder `[Seleccione un destinatario]`. Las autoridades de Rectorado UNL **NO** llevan la línea `(FBCB — UNL)`.
 
 #### Scenario: Renderizado destinatario FBCB
 
-- DADA una autoridad FBCB con tratamiento "Señor Decano", nombre "Dr. Jorge G. Ramos", cargo "Decano"
+- DADA una autoridad FBCB con tratamiento "Señor Decano", nombre "Dr. Guillermo Ramos", cargo "Decano"
 - CUANDO se renderiza en la vista previa
-- ENTONCES el HTML incluye:
-  - "Señor Decano de la<br>Facultad de Bioquímica y Ciencias Biológicas<br><strong>Dr. Jorge G. Ramos</strong><br>S / D<br><span style="font-size:12px;color:#666;">(FBCB — UNL)</span>"
+- ENTONCES el HTML incluye el tratamiento y la unidad en líneas separadas, el nombre en negrita, `S / D` y la línea `(FBCB — UNL)` en gris
 
 #### Scenario: Renderizado destinatario Rectorado UNL
 
-- DADA una autoridad Rectorado con tratamiento "Señor Rector", nombre "Dr. Enrique Mammarella", cargo "Rector"
+- DADA una autoridad Rectorado con tratamiento "Señora Rectora", nombre "Prof. Laura Tarabella", cargo "Rectora"
 - CUANDO se renderiza en la vista previa
-- ENTONCES el HTML incluye:
-  - "Señor Rector de la<br>Rectorado de la Universidad Nacional del Litoral<br><strong>Dr. Enrique Mammarella</strong><br>S / D<br><span style="font-size:12px;color:#666;">(Rectorado UNL — UNL)</span>"
+- ENTONCES el HTML incluye "Señora Rectora de la", "Rectorado de la Universidad Nacional del Litoral", el nombre en negrita y `S / D`
+- Y NO incluye ninguna línea `(FBCB — UNL)`
+
+#### Scenario: Sin destinatario seleccionado
+
+- DADO que no se seleccionó ninguna autoridad
+- CUANDO se renderiza la vista previa
+- ENTONCES el bloque muestra el placeholder `[Seleccione un destinatario]`
 
 ### Requirement: Selección de destinatario en UI
 
-El sistema **DEBE** poblar el selector de destinatario con todas las 21 autoridades, agrupadas por facultad (FBCB primero, luego Rectorado UNL), mostrando "Nombre — Cargo" como etiqueta.
+El sistema **DEBE** poblar el selector de destinatario con todas las 21 autoridades, agrupadas por facultad (FBCB primero, luego Rectorado UNL), mostrando "Nombre — Cargo" como etiqueta y usando el `id` de la autoridad como valor.
 
 #### Scenario: Selector muestra todas las autoridades agrupadas
 
 - DADO el selector de destinatario renderizado
 - CUANDO el usuario lo abre
 - ENTONCES ve 21 opciones más la opción por defecto "-- Seleccione una autoridad --"
-- Y las primeras 10 corresponden a FBCB
-- Y las siguientes 11 corresponden a Rectorado UNL
+- Y las primeras 10 corresponden a FBCB, bajo el grupo "Facultad de Bioquímica y Ciencias Biológicas"
+- Y las siguientes 11 corresponden a Rectorado UNL, bajo el grupo "Rectorado de la Universidad Nacional del Litoral"
 - Y cada opción muestra "Nombre — Cargo"
 
-### Requirement: Búsqueda de autoridad por nombre
+### Requirement: Búsqueda de autoridad por id
 
-El sistema **DEBE** permitir obtener la información completa de una autoridad (tratamiento, cargo, facultad) dado su nombre exacto como clave.
+El sistema **DEBE** permitir obtener la información completa de una autoridad (tratamiento, cargo, ámbito) dado su `id` exacto como clave.
 
 #### Scenario: Búsqueda de autoridad existente
 
-- DADO el nombre "Dr. Jorge G. Ramos"
+- DADO el id `decano-fbcb`
 - CUANDO se busca en el registro
-- ENTONCES se devuelve: { tratamiento: "Señor Decano", cargo: "Decano", facultad: "FBCB" }
+- ENTONCES se devuelve la autoridad del Decano: { nombre: "Dr. Guillermo Ramos", tratamiento: "Señor Decano", cargo: "Decano", ambito: "FBCB" }
 
 #### Scenario: Búsqueda de autoridad inexistente
 
-- DADO un nombre que no está en el registro
+- DADO un id que no está en el registro
 - CUANDO se busca
-- ENTONCES se devuelve undefined/null (sin error)
+- ENTONCES se devuelve undefined (sin error)
 
 ### Requirement: Consistencia género-cargo en tratamientos
 
@@ -120,20 +119,35 @@ El sistema **DEBE** garantizar que todos los tratamientos formales usan el géne
 - ENTONCES ningún tratamiento usa "Señor" para cargo femenino ni "Señora" para cargo masculino
 - Y todos los tratamientos siguen el patrón "Señor/Señora [Cargo formal]"
 
-## Datos de referencia (extraídos de AppME 2.0 y propuesta)
+## Catálogo vigente (autoridades embebidas)
 
-### Autoridades FBCB (4 en referencia, 10 totales según propuesta)
-| Nombre | Tratamiento | Cargo | Facultad |
-|--------|-------------|-------|----------|
-| Dr. Jorge G. Ramos | Señor Decano | Decano | FBCB |
-| Tec. Adriana Vidaechea | Señora Secretaria Administrativa | Secretaria Administrativa | FBCB |
-| Ing. Patricio Gómez | Señor Jefe de Personal | Jefe de Personal | FBCB |
-| Gabriela Gentina | Señora Jefa de Alumnado | Jefa de Alumnado | FBCB |
-| *+ 6 autoridades FBCB adicionales por completar según nómina oficial 2026-2030* | | | |
+### Autoridades FBCB (10)
 
-### Autoridades Rectorado UNL (11 según propuesta)
-| Nombre | Tratamiento | Cargo | Facultad |
-|--------|-------------|-------|----------|
-| *Por completar según nómina oficial 2026-2030 (Rector, Vicerrectores, Secretarios Generales, etc.)* | | | Rectorado UNL |
+| Nombre | Tratamiento | Cargo | Ámbito |
+|--------|-------------|-------|--------|
+| Dr. Guillermo Ramos | Señor Decano | Decano | FBCB |
+| Esp. Cecilia Serra | Señora Vicedecana | Vicedecana | FBCB |
+| Téc. Adriana Vidaechea | Señora Secretaria Administrativa | Secretaria Administrativa | FBCB |
+| Dra. María Fernanda Simoniello | Señora Secretaria Académica | Secretaria Académica | FBCB |
+| Lic. Rosario Paulini | Señora Directora de Asuntos Estudiantiles | Directora de Asuntos Estudiantiles | FBCB |
+| Dr. Guillermo Sihufe | Señor Secretario de Ciencia y Técnica | Secretario de Ciencia y Técnica | FBCB |
+| CPN María Victoria Luque | Señora Secretaria de Desarrollo Económico | Secretaria de Desarrollo Económico | FBCB |
+| Dra. Sandra Ravelli | Señora Secretaria de Extensión Social | Secretaria de Extensión Social | FBCB |
+| Dra. Gabriela Micheloud | Señora Secretaria de Posgrado | Secretaria de Posgrado | FBCB |
+| Mg. Germán Boero | Señor Director de la Escuela Superior de Sanidad | Director de la Escuela Superior de Sanidad "Dr. Ramón Carrillo" | FBCB |
 
-> **Nota**: La propuesta especifica 21 autoridades totales. La referencia AppME 2.0 solo muestra 4 de FBCB. Las 6 autoridades FBCB restantes y las 11 de Rectorado UNL deben completarse según la nómina oficial 2026-2030 durante la fase de diseño/implementación.
+### Autoridades Rectorado UNL (11)
+
+| Nombre | Tratamiento | Cargo | Ámbito |
+|--------|-------------|-------|--------|
+| Prof. Laura Tarabella | Señora Rectora | Rectora | Rectorado UNL |
+| CPN Liliana Dillon | Señora Vicerrectora | Vicerrectora | Rectorado UNL |
+| Arq. Sergio Cosentino | Señor Secretario General | Secretario General | Rectorado UNL |
+| Lic. María Bárbara Mántaras | Señora Secretaria Académica e Innovación Educativa | Secretaria Académica e Innovación Educativa | Rectorado UNL |
+| Dra. Larisa Carrera | Señora Secretaria de Ciencia, Arte y Tecnología | Secretaria de Ciencia, Arte y Tecnología | Rectorado UNL |
+| Ana Indus. María Lucrecia Wilson | Señora Secretaria de Extensión Universitaria | Secretaria de Extensión Universitaria | Rectorado UNL |
+| Dr. Javier Lottersberger | Señor Secretario de Vinculación Tecnológica e Innovación | Secretario de Vinculación Tecnológica e Innovación | Rectorado UNL |
+| Arq. Sara Lauría | Señora Secretaria de Fortalecimiento Territorial | Secretaria de Fortalecimiento Territorial | Rectorado UNL |
+| Ing. Gustavo Menéndez | Señor Secretario de Bienestar Universitario | Secretario de Bienestar Universitario | Rectorado UNL |
+| Abog. María Lucila Reyna | Señora Secretaria de Cultura y Medios | Secretaria de Cultura y Medios | Rectorado UNL |
+| CPN Germán Bonino | Señor Secretario de Administración y Gestión Presupuestaria | Secretario de Administración y Gestión Presupuestaria | Rectorado UNL |

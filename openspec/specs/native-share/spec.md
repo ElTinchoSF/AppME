@@ -2,13 +2,13 @@
 
 ## Propósito
 
-Compartir nativo del sistema operativo mediante Web Share API (Level 2 con soporte para archivos). Incluye detección de disponibilidad, fallback graceful cuando no está soportado, y modal de opciones. Sin integración WhatsApp/email por URL (fuera de alcance v1 según propuesta).
+Compartir nativo del sistema operativo mediante Web Share API (Level 2 con soporte para archivos). Incluye detección de disponibilidad, generación previa del PDF como blob, modal de opciones y fallback a descarga directa cuando no está soportado. Sin integración WhatsApp/email por URL (fuera de alcance).
 
 ## Requisitos
 
 ### Requirement: Detección de Web Share API
 
-El sistema **DEBE** detectar si `navigator.share` y `navigator.canShare` están disponibles en el navegador actual.
+El sistema **DEBE** detectar si `navigator.share` y `navigator.canShare` están disponibles en el navegador actual antes de intentar compartir archivos.
 
 #### Scenario: API disponible en navegador compatible
 
@@ -35,9 +35,20 @@ El sistema **DEBE** usar `navigator.canShare({ files: [file] })` para verificar 
 
 #### Scenario: canShare retorna false para PDF
 
-- DADO que navigator.share está disponible pero sin soporte de archivos (ej. Chrome Desktop con flag pero sin target apps)
+- DADO que navigator.share está disponible pero sin soporte de archivos
 - CUANDO se llama navigator.canShare({ files: [file] })
 - ENTONCES retorna false
+
+### Requirement: Generación de PDF previa al compartir
+
+El sistema **DEBE** generar el PDF como blob antes de intentar cualquier acción de compartir, reutilizando la lógica de generación (`generarPDF({ save: false, share: true })`, con `worker.output('blob')`).
+
+#### Scenario: PDF generado como blob antes de compartir nativo
+
+- DADO que el usuario elige "Compartir nativo"
+- CUANDO se procesa la acción
+- ENTONCES se genera el PDF como blob sin disparar descarga
+- Y el blob se pasa a Web Share API o, en fallback, a la descarga directa
 
 ### Requirement: Compartir nativo con archivo PDF
 
@@ -60,58 +71,62 @@ El sistema **DEBE** compartir el PDF generado como archivo usando `navigator.sha
 - DADO que se muestra el share sheet nativo
 - CUANDO el usuario cancela (pulsa X o back)
 - ENTONCES la promise de navigator.share rechaza con AbortError
-- Y la aplicación maneja el error silenciosamente (no muestra alerta)
-- Y los botones se restauran
+- Y la aplicación maneja el error silenciosamente (no muestra alerta ni descarga)
+- Y el modal se cierra devolviendo el foco al botón Compartir
 
 #### Scenario: Error en compartir nativo
 
 - DADO que navigator.share lanza error distinto a AbortError
 - CUANDO se intenta compartir
-- ENTONCES se loggea error en consola
+- ENTONCES se loggea error en consola ("Error al compartir el PDF:")
 - Y se muestra alerta: "Error al compartir: [mensaje]"
+- Y se descarga el PDF generado como fallback
 - Y los botones se restauran
 
-### Requirement: Fallback cuando Web Share API no soporta archivos
+### Requirement: Fallback a descarga cuando Web Share API no soporta archivos
 
-El sistema **DEBE** caer a descarga directa del PDF cuando `navigator.share` existe pero `navigator.canShare({ files: [file] })` retorna false.
+El sistema **DEBE** caer a descarga directa del PDF (vía URL de objeto sobre el blob ya generado) cuando `navigator.share` existe pero `navigator.canShare({ files: [file] })` retorna false, o cuando `navigator.share` no está disponible.
 
 #### Scenario: Fallback a descarga cuando canShare es false
 
 - DADO que navigator.share existe pero navigator.canShare({ files: [file] }) es false
 - CUANDO el usuario elige "Compartir nativo"
 - ENTONCES se muestra alerta: "Tu dispositivo no soporta compartir archivos. Se descargará el PDF."
-- Y se ejecuta `pdfGenerate.save()` (descarga directa)
+- Y se descarga el blob generado con el nombre de archivo vigente
 - Y NO se llama navigator.share
-
-### Requirement: Fallback cuando Web Share API no existe
-
-El sistema **DEBE** caer a descarga directa del PDF cuando `navigator.share` no está disponible.
 
 #### Scenario: Fallback a descarga cuando API no existe
 
 - DADO que navigator.share es undefined
 - CUANDO el usuario elige "Compartir nativo"
 - ENTONCES se muestra alerta: "Tu navegador no soporta compartir nativo. Se descargará el PDF."
-- Y se ejecuta `pdfGenerate.save()` (descarga directa)
+- Y se descarga el blob generado con el nombre de archivo vigente
 
 ### Requirement: Modal de opciones de compartir
 
-El sistema **DEBE** mostrar un modal con opciones de compartir al pulsar el botón "Compartir", validando primero el formulario.
+El sistema **DEBE** mostrar un modal con opciones de compartir al pulsar el botón "Compartir", validando primero el formulario completo (perfil, remitente, destinatario, asunto y campos obligatorios del asunto).
 
 #### Scenario: Modal se abre tras validación exitosa
 
 - DADO que el formulario es válido
-- CUANDO el usuario pulsa botón "Compartir" (btn-compartir)
+- CUANDO el usuario pulsa botón "Compartir" (btnCompartir)
 - ENTONCES el modal #modalCompartir obtiene clase "active" (display: flex)
-- Y el modal muestra opciones: "Compartir nativo", y botón "Cancelar"
+- Y el foco va al primer botón del modal
+- Y el modal muestra las opciones: "Compartir nativo", "Descargar PDF" y botón "Cancelar"
 
 #### Scenario: Modal NO se abre si validación falla
 
-- DADO que el formulario tiene errores (DNI inválido, email inválido, etc.)
+- DADO que el formulario tiene errores (perfil, DNI inválido, email inválido, asunto sin completar, etc.)
 - CUANDO el usuario pulsa botón "Compartir"
-- ENTONCES se muestra alerta de validación
+- ENTONCES se muestra el mensaje de error en el área aria-live de errores
 - Y el modal NO se abre
-- Y el foco va al campo inválido
+- Y el foco va al primer campo inválido
+
+#### Scenario: Descargar desde el modal
+
+- DADO que el modal está abierto
+- CUANDO el usuario pulsa "Descargar PDF"
+- ENTONCES el modal se cierra y se genera/descarga el PDF directamente
 
 #### Scenario: Cerrar modal con click en overlay
 
@@ -119,33 +134,21 @@ El sistema **DEBE** mostrar un modal con opciones de compartir al pulsar el bot�
 - CUANDO el usuario hace click en el fondo oscuro (overlay)
 - ENTONCES el modal se cierra (remueve clase "active")
 
-#### Scenario: Cerrar modal con botón Cancelar
+#### Scenario: Cerrar modal con botón Cancelar o Escape
 
 - DADO que el modal está abierto
-- CUANDO el usuario pulsa botón "Cancelar"
-- ENTONCES el modal se cierra
+- CUANDO el usuario pulsa botón "Cancelar" o la tecla Escape
+- ENTONCES el modal se cierra y el foco vuelve al botón Compartir
 
 #### Scenario: NO cerrar modal con click en contenido
 
 - DADO que el modal está abierto
-- CUANDO el usuario hace click dentro del contenido blanco (.modal-content)
-- ENTONCES el modal NO se cierra (event.stopPropagation())
-
-### Requirement: Generación de PDF previa al compartir
-
-El sistema **DEBE** generar el PDF (como blob) antes de intentar cualquier acción de compartir, reutilizando la lógica de generación.
-
-#### Scenario: PDF generado como blob antes de compartir nativo
-
-- DADO que el usuario elige "Compartir nativo"
-- CUANDO se procesa la acción
-- ENTONCES se llama generarPDF(false, true) → comparteNativo = true
-- Y generarPDF produce blob via outputPdf('blob')
-- Y el blob se pasa a navigator.share
+- CUANDO el usuario hace click dentro del contenido (.modal-content)
+- ENTONCES el modal NO se cierra
 
 ### Requirement: Nombre de archivo en compartición
 
-El sistema **DEBE** usar el mismo nombre de archivo automático "Nota_<Asunto>_<NombreApellido>.pdf" para el archivo compartido.
+El sistema **DEBE** usar el mismo nombre de archivo vigente (automático o editado por el usuario) para el archivo compartido o descargado en fallback.
 
 #### Scenario: Archivo compartido tiene nombre correcto
 
@@ -154,9 +157,9 @@ El sistema **DEBE** usar el mismo nombre de archivo automático "Nota_<Asunto>_<
 - ENTONCES el File pasado a navigator.share tiene name "Nota_Extensión_de_Regularidad_López,_María.pdf"
 - Y type "application/pdf"
 
-### Requirement: Sin integración WhatsApp Web / email por URL (no-goal v1)
+### Requirement: Sin integración WhatsApp Web / email por URL
 
-El sistema **NO DEBE** incluir botones ni lógica para "WhatsApp Web" ni "Email por mailto:" con adjunto simulado. Estos estaban en la referencia AppME 2.0 pero son **fuera de alcance** según la propuesta.
+El sistema **NO DEBE** incluir botones ni lógica para "WhatsApp Web" ni "Email por mailto:" con adjunto simulado. El envío por WhatsApp/email ocurre solo a través del share sheet nativo del sistema operativo.
 
 #### Scenario: No hay botón WhatsApp Web en modal
 
@@ -168,8 +171,8 @@ El sistema **NO DEBE** incluir botones ni lógica para "WhatsApp Web" ni "Email 
 #### Scenario: No hay función compartirWhatsApp / compartirEmail
 
 - DADO el código JavaScript
-- CUANDO se busca funciones compartirWhatsApp o compartirEmail
-- ENTONCES NO existen (fueron removidas de la referencia)
+- CUANDO se buscan funciones compartirWhatsApp o compartirEmail
+- ENTONCES NO existen
 
 ## No-funcionales
 
@@ -186,7 +189,7 @@ El sistema **DEBE** funcionar offline; Web Share API no requiere red, es una API
 
 ### Requirement: Accesibilidad del modal
 
-El sistema **DEBE** hacer el modal accesible: foco atrapado, aria-labels, tecla Escape para cerrar.
+El sistema **DEBE** hacer el modal accesible: foco atrapado dentro del modal, Escape para cerrar y devolución del foco al cerrarlo.
 
 #### Scenario: Modal accesible
 
@@ -203,6 +206,6 @@ El sistema **DEBE** encapsular la lógica de compartir en la IIFE principal con 
 #### Scenario: Funciones de compartir en IIFE
 
 - DADO el script principal
-- CUANDO se inspeccionan funciones compartirNativo, mostrarOpcionesCompartir, cerrarModalCompartir
+- CUANDO se inspeccionan funciones compartirNativo, abrirModalCompartir y cerrarModalCompartir
 - ENTONCES están definidas dentro de la IIFE
 - Y no contaminan scope global
