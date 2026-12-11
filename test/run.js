@@ -299,7 +299,8 @@ function renderGolden(asunto, config) {
   const casoB = construirDatos(config, true);
   const salidaA = api.generateCuerpo(asunto, casoA);
   const salidaB = api.generateCuerpo(asunto, casoB);
-  // Guarda R3-002: una salida vacía nunca se pinea ni se aprueba.
+  // Una salida vacía nunca se pinea ni se aprueba: el golden quedaría en
+  // blanco y la comparación posterior podría pasar en falso.
   const vacios = [salidaA, salidaB]
     .map(function (s, i) { return typeof s !== 'string' || s.trim() === '' ? (i === 0 ? 'A' : 'B') : null; })
     .filter(Boolean);
@@ -424,6 +425,7 @@ function main() {
   // --- golden por asunto ---
   if (ACTUALIZAR) fs.mkdirSync(DIR_GOLDEN, { recursive: true });
   let coinciden = 0;
+  const pendientes = [];
   for (const asunto of asuntos) {
     const config = api.ASUNTOS_CONFIG[asunto];
     const archivo = path.join(DIR_GOLDEN, slug(asunto) + '.txt');
@@ -432,12 +434,18 @@ function main() {
       obtenido = renderGolden(asunto, config);
     } catch (e) {
       fallos.push(e.message);
+      // Solo la salida vacía es un fallo esperado de negocio; cualquier otra
+      // excepción es un bug del harness y conserva su stack en stderr.
+      if (!(e instanceof Error && e.message.indexOf('salida vacía') !== -1)) {
+        console.error(e.stack || e);
+      }
       continue;
     }
 
     if (ACTUALIZAR) {
-      fs.writeFileSync(archivo, obtenido, 'utf8');
-      console.log(`  ✓ golden escrito: test/golden/${slug(asunto)}.txt`);
+      // Escritura en dos fases (abajo): nada se persiste hasta que todas las
+      // plantillas generan sin error, para no dejar el set a medias.
+      pendientes.push({ archivo: archivo, nombre: slug(asunto), texto: obtenido });
       continue;
     }
 
@@ -475,17 +483,24 @@ function main() {
 
   // --- reporte ---
   if (ACTUALIZAR) {
-    console.log(`\nGolden regenerados: ${asuntos.length} asuntos en test/golden/`);
     if (fallos.length) {
-      console.log(`\nFallas durante la generación (${fallos.length}):`);
+      // Nada se escribe si alguna plantilla falló: test/golden/ conserva el
+      // set anterior completo en lugar de quedar parcialmente regenerado.
+      console.log(`\nNo se reescribe ningún golden: ${fallos.length} falla(s) — test/golden/ conserva el set anterior.`);
       for (const f of fallos) console.log(`✗ ${f}`);
       return 1;
     }
+    for (const p of pendientes) {
+      fs.writeFileSync(p.archivo, p.texto, 'utf8');
+      console.log(`  ✓ golden escrito: test/golden/${p.nombre}.txt`);
+    }
+    console.log(`\nGolden regenerados: ${pendientes.length}/${asuntos.length} asuntos en test/golden/`);
     console.log('Ahora ejecute: node test/run.js');
     return 0;
   }
 
-  // --- check del sanitizador en un DOM de navegador real (R1) ---
+  // --- check del sanitizador en un DOM de navegador real (el parser del
+  // harness es artesanal; este paso lo contrasta contra el navegador) ---
   const nav = require('./browser-check').ejecutarCheckNavegador();
   if (nav.estado === 'falla') {
     fallos.push(nav.resumen + (nav.detalles ? '\n' + nav.detalles : ''));

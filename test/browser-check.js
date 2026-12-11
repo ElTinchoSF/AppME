@@ -18,31 +18,34 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
+// Rutas absolutas conocidas: nunca se resuelve vía PATH, para que un PATH
+// con directorios ajenos no decida qué binario se ejecuta.
 const CHROME_CANDIDATOS = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/Applications/Chromium.app/Contents/MacOS/Chromium',
   '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
   '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+  '/usr/bin/google-chrome',
+  '/usr/bin/google-chrome-stable',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+  '/usr/bin/microsoft-edge',
+  '/snap/bin/chromium',
 ];
 
 function encontrarNavegador() {
   for (const ruta of CHROME_CANDIDATOS) {
     if (fs.existsSync(ruta)) return ruta;
   }
-  for (const binario of ['google-chrome', 'chromium', 'chromium-browser']) {
-    const r = spawnSync('which', [binario], { encoding: 'utf8' });
-    if (r.status === 0 && r.stdout.trim()) return r.stdout.trim();
-  }
   return null;
 }
 
-function escaparParaScript(texto) {
-  // El extracto proviene del interior de un <script>: por construcción no
-  // contiene "</script". Se inyecta tal cual.
-  return texto;
-}
-
 function construirPagina(extracto, casos) {
+  // Invariante ejecutable: el extracto proviene del interior de un <script>
+  // y no debe contener el cierre de tag, que rompería la página de prueba.
+  if (extracto.indexOf('</script') !== -1) {
+    throw new Error('El extracto contiene "</script": no puede inyectarse en la página de prueba');
+  }
   // "<" escapado como \u003c: un caso de prueba contiene "</script>" y
   // "<script>alert(1)</script>"; sin este escape el parser HTML cerraría el
   // bloque prematuramente y Chrome headless quedaría colgado en un alert.
@@ -53,7 +56,7 @@ function construirPagina(extracto, casos) {
 <body>
 <pre id="resultado"></pre>
 <script>
-${escaparParaScript(extracto)}
+${extracto}
 const CASOS = ${casosJSON};
 const resultados = [];
 function registrar(nombre, esperado, obtenido) {
@@ -104,7 +107,8 @@ function ejecutarCheckNavegador() {
   try {
     run = require('./run'); // carga diferida: evita el ciclo con run.js
   } catch (e) {
-    return { estado: 'omitido', resumen: 'check navegador: no se pudo cargar test/run.js (' + e.message + ')' };
+    // El harness no carga = el suite está roto: es un fallo, no una omisión.
+    return { estado: 'falla', resumen: 'check navegador: no se pudo cargar test/run.js', detalles: String((e && e.message) || e) };
   }
 
   const navegador = encontrarNavegador();
