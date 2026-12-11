@@ -36,12 +36,15 @@ compartir del sistema).
 ## Tests
 
 ```bash
-node test/run.js            # compara contra test/golden/
+node test/run.js            # golden + sanitizador + check en navegador real
 node test/run.js --update   # regenera los golden tras un cambio intencional
+node test/browser-check.js  # solo el check del sanitizador en Chrome headless
 ```
 
-Sin dependencias: solo requiere Node. Extrae el código real de `index.html` y verifica las 13
-plantillas de generación y el sanitizador de destinatario.
+Sin dependencias: solo requiere Node (y, para el tercer comando, Chrome/Chromium/Edge/Brave
+local; sin navegador se omite con aviso). Extrae el código real de `index.html` y verifica las
+13 plantillas de generación, el sanitizador de destinatario (16 casos) y — contra el `DOMParser`
+real del navegador — la misma batería del sanitizador.
 
 ## Especificaciones
 

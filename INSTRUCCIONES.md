@@ -74,9 +74,11 @@ Vuelva a descargar la carpeta completa.
 - **PDF**: `lib/html2pdf.bundle.min.js` (v0.10.1) vendored local, A4 portrait, margen 20 mm, scale 2.
 - **Persistencia**: `localStorage` bajo la clave `fbcb-sender-profile` (schema `{v:1}`, validado al leer).
 - **Compartir**: Web Share API (Level 2, archivos) con fallback a descarga directa.
-- **Tests**: `node test/run.js` — tests golden de las 13 plantillas y del sanitizador de
-  destinatario, sin dependencias ni red. Tras un cambio intencional de una plantilla, regenere
-  los golden con `node test/run.js --update` y revise el diff antes de commitear.
+- **Tests**: `node test/run.js` — tests golden de las 13 plantillas, del sanitizador de
+  destinatario y del sanitizador contra el `DOMParser` real de Chrome headless (se omite con
+  aviso si no hay navegador; también: `node test/browser-check.js`). Sin dependencias ni red.
+  Tras un cambio intencional de una plantilla, regenere los golden con
+  `node test/run.js --update` y revise el diff antes de commitear.
 - **Especificaciones**: los requisitos vigentes están en `openspec/specs/` (el ciclo SDD original
   está archivado en `openspec/changes/archive/`).
 - **Verificación manual**: abrir con doble clic en `file://`; probar en escritorio (Chrome/Firefox/Edge/Safari)
