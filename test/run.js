@@ -23,6 +23,8 @@ const RUTA_HTML = path.join(RAIZ, 'index.html');
 const DIR_GOLDEN = path.join(__dirname, 'golden');
 const ACTUALIZAR = process.argv.includes('--update');
 
+let api;
+
 /* ==================================================================
  * 1. EXTRACCIÓN DEL CÓDIGO REAL DE index.html
  * ================================================================== */
@@ -287,7 +289,7 @@ function construirDatos(config, completo) {
 function slug(asunto) {
   return asunto
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-zA-Z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '');
 }
@@ -297,6 +299,13 @@ function renderGolden(asunto, config) {
   const casoB = construirDatos(config, true);
   const salidaA = api.generateCuerpo(asunto, casoA);
   const salidaB = api.generateCuerpo(asunto, casoB);
+  // Guarda R3-002: una salida vacía nunca se pinea ni se aprueba.
+  const vacios = [salidaA, salidaB]
+    .map(function (s, i) { return typeof s !== 'string' || s.trim() === '' ? (i === 0 ? 'A' : 'B') : null; })
+    .filter(Boolean);
+  if (vacios.length) {
+    throw new Error(`generateCuerpo devolvió salida vacía para "${asunto}" (caso ${vacios.join(', caso ')})`);
+  }
   return (
     `# Asunto: ${asunto}\n\n` +
     `## Caso A — solo campos obligatorios\n` +
@@ -418,7 +427,13 @@ function main() {
   for (const asunto of asuntos) {
     const config = api.ASUNTOS_CONFIG[asunto];
     const archivo = path.join(DIR_GOLDEN, slug(asunto) + '.txt');
-    const obtenido = renderGolden(asunto, config);
+    let obtenido;
+    try {
+      obtenido = renderGolden(asunto, config);
+    } catch (e) {
+      fallos.push(e.message);
+      continue;
+    }
 
     if (ACTUALIZAR) {
       fs.writeFileSync(archivo, obtenido, 'utf8');
@@ -435,9 +450,6 @@ function main() {
       coinciden++;
     } else {
       fallos.push(`Salida distinta del golden para "${asunto}":\n${diffLineas(esperado, obtenido, slug(asunto))}`);
-    }
-    if (!obtenido.includes('--- salida ---')) {
-      fallos.push(`generateCuerpo devolvió una salida vacía para "${asunto}"`);
     }
   }
 
@@ -464,12 +476,24 @@ function main() {
   // --- reporte ---
   if (ACTUALIZAR) {
     console.log(`\nGolden regenerados: ${asuntos.length} asuntos en test/golden/`);
+    if (fallos.length) {
+      console.log(`\nFallas durante la generación (${fallos.length}):`);
+      for (const f of fallos) console.log(`✗ ${f}`);
+      return 1;
+    }
     console.log('Ahora ejecute: node test/run.js');
     return 0;
   }
 
+  // --- check del sanitizador en un DOM de navegador real (R1) ---
+  const nav = require('./browser-check').ejecutarCheckNavegador();
+  if (nav.estado === 'falla') {
+    fallos.push(nav.resumen + (nav.detalles ? '\n' + nav.detalles : ''));
+  }
+
   console.log(`Plantillas: ${coinciden}/${asuntos.length} asuntos coinciden con test/golden/`);
   console.log(`Sanitizador: ${sanitOK}/${roundTrips.length + CASOS_SANITIZADOR.length} casos OK`);
+  console.log(nav.resumen);
 
   if (fallos.length) {
     console.log(`\nFALLAS (${fallos.length}):`);
@@ -480,5 +504,8 @@ function main() {
   return 0;
 }
 
-let api;
-process.exitCode = main();
+module.exports = { extraerTodo, CASOS_SANITIZADOR };
+
+if (require.main === module) {
+  process.exitCode = main();
+}
