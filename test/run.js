@@ -436,8 +436,8 @@ function main() {
     try {
       obtenido = renderGolden(asunto, config);
     } catch (e) {
-      fallos.push(e.message);
-      fallosGeneracion.push(e.message);
+      fallos.push(e.message);           // reporte general (también en modo --update)
+      fallosGeneracion.push(e.message); // puerta de escritura de --update
       // Solo los errores marcados como esperados son fallos de negocio; cualquier
       // otra excepción es un bug del harness y conserva su stack en stderr.
       if (!(e && e.esperadoDeNegocio)) {
@@ -491,7 +491,7 @@ function main() {
     // el conteo de asuntos) no impide regenerar los golden.
     if (fallosGeneracion.length) {
       console.log(`\nNo se reescribe ningún golden: ${fallosGeneracion.length} plantilla(s) fallaron al generarse — test/golden/ conserva el set anterior.`);
-      for (const f of fallos) console.log(`✗ ${f}`);
+      for (const f of fallosGeneracion) console.log(`✗ ${f}`);
       return 1;
     }
     for (const p of pendientes) {

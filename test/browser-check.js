@@ -35,7 +35,8 @@ const CHROME_CANDIDATOS = [
 
 function encontrarNavegador() {
   // Instalaciones fuera de las rutas estándar (p.ej. NixOS/Homebrew): ruta
-  // explícita vía APPME_CHROME; nunca se resuelve implícitamente por PATH.
+  // explícita vía APPME_CHROME (validada en ejecutarCheckNavegador antes de
+  // llegar acá); nunca se resuelve implícitamente por PATH.
   const propio = process.env.APPME_CHROME;
   if (propio && fs.existsSync(propio)) return propio;
   for (const ruta of CHROME_CANDIDATOS) {
@@ -46,8 +47,8 @@ function encontrarNavegador() {
 
 function construirPagina(extracto, casos) {
   // Invariante ejecutable: el extracto proviene del interior de un <script>
-  // y no debe contener el cierre de tag (el HTML distingue mayúsculas de
-  // minúsculas aquí), que rompería la página de prueba.
+  // y no debe contener el cierre de tag en NINGÚN caso (el cierre HTML no
+  // distingue mayúsculas: </SCRIPT> también cerraría y rompería la página).
   if (extracto.toLowerCase().indexOf('</script') !== -1) {
     throw new Error('El extracto contiene "</script": no puede inyectarse en la página de prueba');
   }
@@ -114,6 +115,17 @@ function ejecutarCheckNavegador() {
   } catch (e) {
     // El harness no carga = el suite está roto: es un fallo, no una omisión.
     return { estado: 'falla', resumen: 'check navegador: no se pudo cargar test/run.js', detalles: String((e && e.message) || e) };
+  }
+
+  // Si APPME_CHROME está definido pero ya no existe, falla en voz alta en
+  // lugar de ignorarlo silenciosamente y correr con otro navegador.
+  const explicito = process.env.APPME_CHROME;
+  if (explicito && !fs.existsSync(explicito)) {
+    return {
+      estado: 'falla',
+      resumen: 'check navegador: APPME_CHROME apunta a una ruta inexistente',
+      detalles: explicito,
+    };
   }
 
   const navegador = encontrarNavegador();
