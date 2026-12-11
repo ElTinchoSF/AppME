@@ -1,0 +1,31 @@
+# Asunto: Rectificación de Acta
+
+## Caso A — solo campos obligatorios
+Datos: {
+  "asignatura": "Valor de prueba",
+  "acta": "Valor de prueba",
+  "dato": "Primera línea de prueba\nSegunda línea de prueba"
+}
+--- salida ---
+Me dirijo a usted a fin de solicitar la rectificación del acta correspondiente a la asignatura Valor de prueba (Valor de prueba), por el siguiente detalle:
+
+Primera línea de prueba
+Segunda línea de prueba
+Agradeciendo anticipadamente su atención, saludo a usted atentamente.
+
+## Caso B — todos los campos
+Datos: {
+  "asignatura": "Valor de prueba",
+  "acta": "Valor de prueba",
+  "dato": "Primera línea de prueba\nSegunda línea de prueba",
+  "motivo": "Primera línea de prueba\nSegunda línea de prueba"
+}
+--- salida ---
+Me dirijo a usted a fin de solicitar la rectificación del acta correspondiente a la asignatura Valor de prueba (Valor de prueba), por el siguiente detalle:
+
+Primera línea de prueba
+Segunda línea de prueba
+
+La presente solicitud se funda en los siguientes motivos: Primera línea de prueba
+Segunda línea de prueba.
+Agradeciendo anticipadamente su atención, saludo a usted atentamente.

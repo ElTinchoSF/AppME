@@ -1,0 +1,35 @@
+# Asunto: Homologación de Materias / Equivalencias
+
+## Caso A — solo campos obligatorios
+Datos: {
+  "carrera": "Tecnicatura en Administración de Salud",
+  "origen": "Valor de prueba",
+  "materias": "Primera línea de prueba\nSegunda línea de prueba"
+}
+--- salida ---
+Me dirijo a usted a fin de solicitar la homologación de las asignaturas que se detallan a continuación, aprobadas en Valor de prueba, para su reconocimiento como equivalentes en la carrera de Tecnicatura en Administración de Salud:
+
+• Primera línea de prueba
+• Segunda línea de prueba
+A tal efecto, acompaño la documentación respaldatoria correspondiente y quedo a disposición para ampliar cualquier información que se considere necesaria.
+
+Agradeciendo anticipadamente su atención, saludo a usted atentamente.
+
+## Caso B — todos los campos
+Datos: {
+  "carrera": "Tecnicatura en Administración de Salud",
+  "origen": "Valor de prueba",
+  "materias": "Primera línea de prueba\nSegunda línea de prueba",
+  "motivo": "Primera línea de prueba\nSegunda línea de prueba"
+}
+--- salida ---
+Me dirijo a usted a fin de solicitar la homologación de las asignaturas que se detallan a continuación, aprobadas en Valor de prueba, para su reconocimiento como equivalentes en la carrera de Tecnicatura en Administración de Salud:
+
+• Primera línea de prueba
+• Segunda línea de prueba
+
+La presente solicitud se funda en los siguientes motivos: Primera línea de prueba
+Segunda línea de prueba.
+A tal efecto, acompaño la documentación respaldatoria correspondiente y quedo a disposición para ampliar cualquier información que se considere necesaria.
+
+Agradeciendo anticipadamente su atención, saludo a usted atentamente.

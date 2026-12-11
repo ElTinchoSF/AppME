@@ -1,0 +1,35 @@
+# Asunto: Extensión de Regularidad
+
+## Caso A — solo campos obligatorios
+Datos: {
+  "carrera": "Tecnicatura en Administración de Salud",
+  "materias": "Primera línea de prueba\nSegunda línea de prueba"
+}
+--- salida ---
+Me dirijo a usted a fin de solicitar la extensión de mi condición de alumno/a regular en las asignaturas que se detallan a continuación, correspondientes a la carrera de Tecnicatura en Administración de Salud:
+
+• Primera línea de prueba
+• Segunda línea de prueba
+
+Quedo a disposición para cualquier consulta o requerimiento adicional.
+
+Agradeciendo anticipadamente su atención, saludo a usted atentamente.
+
+## Caso B — todos los campos
+Datos: {
+  "carrera": "Tecnicatura en Administración de Salud",
+  "materias": "Primera línea de prueba\nSegunda línea de prueba",
+  "motivo": "Primera línea de prueba\nSegunda línea de prueba"
+}
+--- salida ---
+Me dirijo a usted a fin de solicitar la extensión de mi condición de alumno/a regular en las asignaturas que se detallan a continuación, correspondientes a la carrera de Tecnicatura en Administración de Salud:
+
+• Primera línea de prueba
+• Segunda línea de prueba
+
+La presente solicitud se funda en los siguientes motivos: Primera línea de prueba
+Segunda línea de prueba.
+
+Quedo a disposición para cualquier consulta o requerimiento adicional.
+
+Agradeciendo anticipadamente su atención, saludo a usted atentamente.

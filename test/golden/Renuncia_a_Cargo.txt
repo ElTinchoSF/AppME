@@ -1,0 +1,22 @@
+# Asunto: Renuncia a Cargo
+
+## Caso A — solo campos obligatorios
+Datos: {
+  "cargo": "Valor de prueba",
+  "desde": "2026-05-10"
+}
+--- salida ---
+Me dirijo a usted a fin de presentar mi renuncia al cargo de Valor de prueba, la que tendrá efecto a partir del 10 de mayo de 2026 inclusive.Agradeciendo la confianza depositada durante mi desempeño, saludo a usted atentamente.
+
+## Caso B — todos los campos
+Datos: {
+  "cargo": "Valor de prueba",
+  "catedra": "Valor de prueba",
+  "desde": "2026-05-10",
+  "motivo": "Primera línea de prueba\nSegunda línea de prueba"
+}
+--- salida ---
+Me dirijo a usted a fin de presentar mi renuncia al cargo de Valor de prueba correspondiente a Valor de prueba, la que tendrá efecto a partir del 10 de mayo de 2026 inclusive.
+La presente solicitud se funda en los siguientes motivos: Primera línea de prueba
+Segunda línea de prueba.
+Agradeciendo la confianza depositada durante mi desempeño, saludo a usted atentamente.

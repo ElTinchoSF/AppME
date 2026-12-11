@@ -1,0 +1,28 @@
+# Asunto: Solicitud de Plan de Estudios y Programas
+
+## Caso A — solo campos obligatorios
+Datos: {
+  "carrera": "Tecnicatura en Administración de Salud"
+}
+--- salida ---
+Me dirijo a usted a fin de solicitar la entrega de los Planes de Estudios y Programas analíticos correspondientes a la totalidad del plan de estudios de la carrera de Tecnicatura en Administración de Salud.
+
+Dicha documentación será utilizada con fines académicos/personales.
+
+Agradeciendo anticipadamente su atención, saludo a usted atentamente.
+
+## Caso B — todos los campos
+Datos: {
+  "carrera": "Tecnicatura en Administración de Salud",
+  "materias": "Primera línea de prueba\nSegunda línea de prueba"
+}
+--- salida ---
+Me dirijo a usted a fin de solicitar la entrega de los Planes de Estudios y Programas analíticos de las asignaturas de la carrera de Tecnicatura en Administración de Salud que se detallan a continuación:
+
+• Primera línea de prueba
+• Segunda línea de prueba
+.
+
+Dicha documentación será utilizada con fines académicos/personales.
+
+Agradeciendo anticipadamente su atención, saludo a usted atentamente.

@@ -1,0 +1,29 @@
+# Asunto: Inscripción a Concurso Alumno
+
+## Caso A — solo campos obligatorios
+Datos: {
+  "cargo": "Valor de prueba",
+  "catedra": "Valor de prueba",
+  "area": "Valor de prueba"
+}
+--- salida ---
+Me dirijo a usted a fin de solicitar mi inscripción al concurso para cubrir el cargo de Valor de prueba correspondiente a Valor de prueba, del área de Valor de prueba, de acuerdo a lo establecido en la convocatoria vigente.
+
+Declaro cumplir con los requisitos exigidos en las bases y condiciones del concurso.
+Adjunto la documentación respaldatoria correspondiente y quedo a disposición para cualquier consulta o requerimiento adicional.
+
+Agradeciendo anticipadamente su atención, saludo a usted atentamente.
+
+## Caso B — todos los campos
+Datos: {
+  "cargo": "Valor de prueba",
+  "catedra": "Valor de prueba",
+  "area": "Valor de prueba"
+}
+--- salida ---
+Me dirijo a usted a fin de solicitar mi inscripción al concurso para cubrir el cargo de Valor de prueba correspondiente a Valor de prueba, del área de Valor de prueba, de acuerdo a lo establecido en la convocatoria vigente.
+
+Declaro cumplir con los requisitos exigidos en las bases y condiciones del concurso.
+Adjunto la documentación respaldatoria correspondiente y quedo a disposición para cualquier consulta o requerimiento adicional.
+
+Agradeciendo anticipadamente su atención, saludo a usted atentamente.
