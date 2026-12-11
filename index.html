@@ -614,7 +614,7 @@
     'Especialización en Vinculación y Gestión Tecnológica'
   ];
 
-  /** 6 asuntos con plantillas y campos dinámicos (formato AppME 2.0). */
+  /** 13 asuntos con plantillas y campos dinámicos (formato AppME 2.0). */
   const ASUNTOS_CONFIG = {
     'Inscripción Fuera de Término': {
       perfiles: ['Alumno'],
@@ -867,6 +867,57 @@
       ? 'Facultad de Bioquímica y Ciencias Biológicas'
       : 'Rectorado de la Universidad Nacional del Litoral';
     return authority.tratamiento + ' de la<br>' + unidad + '<br><strong>' + authority.nombre + '</strong><br>S / D' + (authority.ambito === 'FBCB' ? '<br><span style="font-size:12px;color:#666;">(FBCB — UNL)</span>' : '');
+  }
+
+  /** Etiquetas que el bloque destinatario puede contener (las de la plantilla más las habituales de un pegado). */
+  const TAGS_DESTINATARIO_OK = { BR: true, STRONG: true, B: true, EM: true, I: true, U: true, SPAN: true, P: true, DIV: true };
+  /** Etiquetas que se descartan con su contenido: nunca deben llegar al HTML de exportación. */
+  const TAGS_DESTINATARIO_PELIGROSA = { SCRIPT: true, STYLE: true, IFRAME: true, OBJECT: true, EMBED: true, LINK: true, META: true, BASE: true, FORM: true, INPUT: true, BUTTON: true, TEXTAREA: true, SELECT: true, SVG: true, MATH: true };
+
+  function sanitizarNodoDestinatario(nodo, doc) {
+    if (nodo.nodeType === 3) return nodo; // texto plano: seguro
+    if (nodo.nodeType !== 1) return null; // comentarios y demás: fuera
+    const tag = nodo.tagName;
+    if (TAGS_DESTINATARIO_PELIGROSA[tag]) return null;
+    if (!TAGS_DESTINATARIO_OK[tag]) {
+      // Etiqueta no permitida: se desarma conservando su contenido ya limpio.
+      const frag = doc.createDocumentFragment();
+      Array.prototype.slice.call(nodo.childNodes).forEach(function (hijo) {
+        const limpio = sanitizarNodoDestinatario(hijo, doc);
+        if (limpio) frag.appendChild(limpio);
+      });
+      return frag;
+    }
+    const clon = doc.createElement(tag);
+    if (tag === 'SPAN') {
+      // Solo los dos atributos exactos que genera renderDestinatarioHtml.
+      if (nodo.getAttribute('class') === 'placeholder') clon.setAttribute('class', 'placeholder');
+      if (nodo.getAttribute('style') === 'font-size:12px;color:#666;') clon.setAttribute('style', 'font-size:12px;color:#666;');
+    }
+    Array.prototype.slice.call(nodo.childNodes).forEach(function (hijo) {
+      const limpio = sanitizarNodoDestinatario(hijo, doc);
+      if (limpio) clon.appendChild(limpio);
+    });
+    return clon;
+  }
+
+  /**
+   * Sanea el HTML capturado del contenteditable del destinatario antes de
+   * inyectarlo de vuelta (mismo criterio "texto-seguro" que el cuerpo):
+   * conserva solo etiquetas estructurales sin atributos peligrosos.
+   */
+  function sanitizarDestinatarioHtml(html) {
+    try {
+      const doc = new DOMParser().parseFromString(String(html), 'text/html');
+      const cont = doc.createElement('div');
+      Array.prototype.slice.call(doc.body.childNodes).forEach(function (nodo) {
+        const limpio = sanitizarNodoDestinatario(nodo, doc);
+        if (limpio) cont.appendChild(limpio);
+      });
+      return cont.innerHTML;
+    } catch (e) {
+      return ''; // Sin DOMParser (entorno no navegador): se descarta el HTML capturado
+    }
   }
 
   /** Deriva el nombre de archivo sugerido. */
@@ -1157,7 +1208,7 @@
   /** Captura las ediciones manuales de la vista previa (contenteditable) en el estado de exportación. */
   function syncPreviewEdits() {
     estado.prev.fecha = els.vFecha.textContent;
-    estado.prev.destinatario = els.vDestinatario.innerHTML;
+    estado.prev.destinatario = sanitizarDestinatarioHtml(els.vDestinatario.innerHTML);
     estado.prev.asunto = els.vAsunto.textContent;
     estado.prev.cuerpo = els.vContenido.innerHTML;
     estado.prev.condicion = els.vCondicion.textContent;
@@ -1242,7 +1293,9 @@
   function aplicarContenidoExport(exportState) {
     // Inyecta el contenido final (con ediciones) en la nota ANTES de imprimir
     els.vFecha.textContent = exportState.fecha;
-    els.vDestinatario.innerHTML = exportState.destinatarioHtml;
+    // Destinatario saneado (allowlist de etiquetas): un pegado con HTML
+    // arbitrario en el contenteditable no llega al PDF vía innerHTML.
+    els.vDestinatario.innerHTML = sanitizarDestinatarioHtml(exportState.destinatarioHtml);
     els.vAsunto.textContent = exportState.asunto;
     // Cuerpo como TEXTO (no HTML): elimina el vector de self-XSS por campos
     // dinámicos y es consistente con renderPreview. Los \n se renderizan
