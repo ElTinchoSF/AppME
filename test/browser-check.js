@@ -130,6 +130,11 @@ function ejecutarCheckNavegador() {
         '--no-default-browser-check',
         '--user-data-dir=' + path.join(dir, 'perfil'),
         '--timeout=10000',
+        // CI/contenedor: como root Chrome exige --no-sandbox para arrancar y
+        // --disable-dev-shm-usage evita caídas del renderer con /dev/shm chico.
+        ...(typeof process.getuid === 'function' && process.getuid() === 0) || process.env.CI
+          ? ['--no-sandbox', '--disable-dev-shm-usage']
+          : [],
         '--dump-dom',
         'file://' + archivo,
       ],
