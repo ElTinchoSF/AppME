@@ -24,7 +24,7 @@ El formato de las notas replica la estructura oficial: **fecha → destinatario 
 
 1. **Perfil del remitente**: seleccione Alumno/a, Docente, Personal u Otro. Esto ajusta la firma.
 2. **Destinatario**: elija la autoridad (10 de FBCB y 11 de Rectorado UNL, nómina 2026-2030).
-3. **Asunto**: elija uno de los 6 tipos de nota. Aparecen los campos específicos de cada uno.
+3. **Asunto**: elija uno de los 13 tipos de nota. Aparecen los campos específicos de cada uno.
 4. **Datos del remitente**: nombre completo, DNI, email (obligatorios) y teléfono (opcional).
 5. **Vista previa**: se genera al instante a la derecha. **Todo el texto es editable** haciendo clic
    en los campos resaltados al pasar el cursor (fecha, destinatario, referencia, cuerpo y firma).
@@ -53,7 +53,7 @@ La configuración está optimizada para hoja **A4** con márgenes de 20 mm. Si e
 muy largo, el PDF se reparte en varias páginas automáticamente. Evite romper el bloque de la firma
 manualmente.
 
-### ¿Puedo escribir un asunto distinto a los 6 ofrecidos?
+### ¿Puedo escribir un asunto distinto a los 13 ofrecidos?
 
 La vista previa permite editar el texto del cuerpo libremente, así que puede adaptar cualquier nota.
 La lista de asuntos y autoridades está fijada para garantizar el formato correcto en la primera
@@ -74,5 +74,10 @@ Vuelva a descargar la carpeta completa.
 - **PDF**: `lib/html2pdf.bundle.min.js` (v0.10.1) vendored local, A4 portrait, margen 20 mm, scale 2.
 - **Persistencia**: `localStorage` bajo la clave `fbcb-sender-profile` (schema `{v:1}`, validado al leer).
 - **Compartir**: Web Share API (Level 2, archivos) con fallback a descarga directa.
-- **Verificación**: abrir con doble clic en `file://`; probar en escritorio (Chrome/Firefox/Edge/Safari)
-  y en celular (Chrome Android / Safari iOS). No hay suite de tests automatizada en v1.
+- **Tests**: `node test/run.js` — tests golden de las 13 plantillas y del sanitizador de
+  destinatario, sin dependencias ni red. Tras un cambio intencional de una plantilla, regenere
+  los golden con `node test/run.js --update` y revise el diff antes de commitear.
+- **Especificaciones**: los requisitos vigentes están en `openspec/specs/` (el ciclo SDD original
+  está archivado en `openspec/changes/archive/`).
+- **Verificación manual**: abrir con doble clic en `file://`; probar en escritorio (Chrome/Firefox/Edge/Safari)
+  y en celular (Chrome Android / Safari iOS).
