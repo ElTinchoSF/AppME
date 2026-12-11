@@ -689,7 +689,7 @@
       generar: function (d) {
         const tieneMaterias = d.materias && d.materias.trim();
         const listado = tieneMaterias
-          ? 'de las asignaturas de la carrera de ' + (d.carrera || '[carrera]') + ' que se detallan a continuación:\n\n' + formatearListaAsignaturas(d.materias) + '\n'
+          ? 'de las asignaturas de la carrera de ' + (d.carrera || '[carrera]') + ' que se detallan a continuación:\n\n' + formatearListaAsignaturas(d.materias)
           : 'correspondientes a la totalidad del plan de estudios de la carrera de ' + (d.carrera || '[carrera]');
         return 'Me dirijo a usted a fin de solicitar la entrega de los Planes de Estudios y Programas analíticos ' + listado + '.\n\nDicha documentación será utilizada con fines académicos/personales.\n\nAgradeciendo anticipadamente su atención, saludo a usted atentamente.';
       }
@@ -716,7 +716,7 @@
         { id: 'motivo', label: 'Motivo de la solicitud (opcional)', tipo: 'textarea', placeholder: 'Explique brevemente los motivos...' }
       ],
       generar: function (d) {
-        return 'Me dirijo a usted a fin de solicitar mi inscripción a ' + (d.carrera || '[carrera/posgrado]') + ' correspondiente al nivel de ' + (d.nivel || '[nivel]') + '.' + parrafoMotivo(d.motivo) + 'A tal efecto, acompaño la documentación requerida por la normativa vigente y quedo a disposición para cualquier consulta o requerimiento adicional.\n\nAgradeciendo anticipadamente su atención, saludo a usted atentamente.';
+        return 'Me dirijo a usted a fin de solicitar mi inscripción a ' + (d.carrera || '[carrera/posgrado]') + ' correspondiente al nivel de ' + (d.nivel || '[nivel]') + '.' + parrafoMotivo(d.motivo) + '\nA tal efecto, acompaño la documentación requerida por la normativa vigente y quedo a disposición para cualquier consulta o requerimiento adicional.\n\nAgradeciendo anticipadamente su atención, saludo a usted atentamente.';
       }
     },
     'Rectificación de Acta': {
@@ -759,7 +759,7 @@
       ],
       generar: function (d) {
         const area = d.area && d.area.trim() ? ', del área de ' + d.area.trim() : '';
-        return 'Me dirijo a usted a fin de solicitar el cargo de ' + (d.cargo || '[cargo]') + ' correspondiente a la cátedra de ' + (d.catedra || '[cátedra]') + area + '.' + parrafoMotivo(d.motivo) + 'Declaro cumplir con los requisitos y condiciones exigidos para el desempeño del cargo.' + parrafoDocumentacion(true) + '\nAgradeciendo anticipadamente su atención, saludo a usted atentamente.';
+        return 'Me dirijo a usted a fin de solicitar el cargo de ' + (d.cargo || '[cargo]') + ' correspondiente a la cátedra de ' + (d.catedra || '[cátedra]') + area + '.' + parrafoMotivo(d.motivo) + '\nDeclaro cumplir con los requisitos y condiciones exigidos para el desempeño del cargo.' + parrafoDocumentacion(true) + '\nAgradeciendo anticipadamente su atención, saludo a usted atentamente.';
       }
     },
     'Renuncia a Cargo': {
@@ -773,7 +773,7 @@
       ],
       generar: function (d) {
         const cat = d.catedra && d.catedra.trim() ? ' correspondiente a ' + d.catedra.trim() : '';
-        return 'Me dirijo a usted a fin de presentar mi renuncia al cargo de ' + (d.cargo || '[cargo]') + cat + ', la que tendrá efecto a partir del ' + formatearFecha(d.desde) + ' inclusive.' + parrafoMotivo(d.motivo) + 'Agradeciendo la confianza depositada durante mi desempeño, saludo a usted atentamente.';
+        return 'Me dirijo a usted a fin de presentar mi renuncia al cargo de ' + (d.cargo || '[cargo]') + cat + ', la que tendrá efecto a partir del ' + formatearFecha(d.desde) + ' inclusive.' + parrafoMotivo(d.motivo) + '\nAgradeciendo la confianza depositada durante mi desempeño, saludo a usted atentamente.';
       }
     },
     'Trabajo Final / Tesina / Tesis': {
@@ -787,7 +787,7 @@
       ],
       generar: function (d) {
         const titulo = d.titulo && d.titulo.trim() ? ' denominado "' + d.titulo.trim() + '"' : '';
-        return 'Me dirijo a usted a fin de solicitar las gestiones correspondientes para la presentación/defensa de mi ' + (d.tipo || '[tipo de trabajo]') + titulo + ', requisito para la culminación de la carrera de ' + (d.carrera || '[carrera]') + '.' + parrafoMotivo(d.motivo) + 'A tal efecto, acompaño la documentación requerida y quedo a disposición para cualquier consulta.\n\nAgradeciendo anticipadamente su atención, saludo a usted atentamente.';
+        return 'Me dirijo a usted a fin de solicitar las gestiones correspondientes para la presentación/defensa de mi ' + (d.tipo || '[tipo de trabajo]') + titulo + ', requisito para la culminación de la carrera de ' + (d.carrera || '[carrera]') + '.' + parrafoMotivo(d.motivo) + '\nA tal efecto, acompaño la documentación requerida y quedo a disposición para cualquier consulta.\n\nAgradeciendo anticipadamente su atención, saludo a usted atentamente.';
       }
     }
   };
@@ -877,10 +877,13 @@
   function sanitizarNodoDestinatario(nodo, doc) {
     if (nodo.nodeType === 3) return nodo; // texto plano: seguro
     if (nodo.nodeType !== 1) return null; // comentarios y demás: fuera
-    const tag = nodo.tagName;
+    // En HTML los elementos van en mayúsculas pero SVG/MathML quedan en
+    // minúsculas: se normaliza para que las tablas las encuentren.
+    const tag = String(nodo.tagName).toUpperCase();
     if (TAGS_DESTINATARIO_PELIGROSA[tag]) return null;
     if (!TAGS_DESTINATARIO_OK[tag]) {
-      // Etiqueta no permitida: se desarma conservando su contenido ya limpio.
+      // Etiqueta no permitida: se desarma; sus hijos se limpian recursivamente
+      // abajo antes de reinsertarse.
       const frag = doc.createDocumentFragment();
       Array.prototype.slice.call(nodo.childNodes).forEach(function (hijo) {
         const limpio = sanitizarNodoDestinatario(hijo, doc);

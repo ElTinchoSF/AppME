@@ -6,7 +6,8 @@ Datos: {
   "tipo": "Valor de prueba"
 }
 --- salida ---
-Me dirijo a usted a fin de solicitar las gestiones correspondientes para la presentación/defensa de mi Valor de prueba, requisito para la culminación de la carrera de Tecnicatura en Administración de Salud.A tal efecto, acompaño la documentación requerida y quedo a disposición para cualquier consulta.
+Me dirijo a usted a fin de solicitar las gestiones correspondientes para la presentación/defensa de mi Valor de prueba, requisito para la culminación de la carrera de Tecnicatura en Administración de Salud.
+A tal efecto, acompaño la documentación requerida y quedo a disposición para cualquier consulta.
 
 Agradeciendo anticipadamente su atención, saludo a usted atentamente.
 
@@ -21,6 +22,7 @@ Datos: {
 Me dirijo a usted a fin de solicitar las gestiones correspondientes para la presentación/defensa de mi Valor de prueba denominado "Valor de prueba", requisito para la culminación de la carrera de Tecnicatura en Administración de Salud.
 La presente solicitud se funda en los siguientes motivos: Primera línea de prueba
 Segunda línea de prueba.
+
 A tal efecto, acompaño la documentación requerida y quedo a disposición para cualquier consulta.
 
 Agradeciendo anticipadamente su atención, saludo a usted atentamente.

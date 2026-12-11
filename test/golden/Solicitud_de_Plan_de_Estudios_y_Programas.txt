@@ -20,8 +20,7 @@ Datos: {
 Me dirijo a usted a fin de solicitar la entrega de los Planes de Estudios y Programas analíticos de las asignaturas de la carrera de Tecnicatura en Administración de Salud que se detallan a continuación:
 
 • Primera línea de prueba
-• Segunda línea de prueba
-.
+• Segunda línea de prueba.
 
 Dicha documentación será utilizada con fines académicos/personales.
 
