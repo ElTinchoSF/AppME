@@ -305,7 +305,9 @@ function renderGolden(asunto, config) {
     .map(function (s, i) { return typeof s !== 'string' || s.trim() === '' ? (i === 0 ? 'A' : 'B') : null; })
     .filter(Boolean);
   if (vacios.length) {
-    throw new Error(`generateCuerpo devolvió salida vacía para "${asunto}" (caso ${vacios.join(', caso ')})`);
+    const err = new Error(`generateCuerpo devolvió salida vacía para "${asunto}" (caso ${vacios.join(', caso ')})`);
+    err.esperadoDeNegocio = true; // el catch del harness lo distingue de un bug real
+    throw err;
   }
   return (
     `# Asunto: ${asunto}\n\n` +
@@ -426,6 +428,7 @@ function main() {
   if (ACTUALIZAR) fs.mkdirSync(DIR_GOLDEN, { recursive: true });
   let coinciden = 0;
   const pendientes = [];
+  const fallosGeneracion = [];
   for (const asunto of asuntos) {
     const config = api.ASUNTOS_CONFIG[asunto];
     const archivo = path.join(DIR_GOLDEN, slug(asunto) + '.txt');
@@ -434,9 +437,10 @@ function main() {
       obtenido = renderGolden(asunto, config);
     } catch (e) {
       fallos.push(e.message);
-      // Solo la salida vacía es un fallo esperado de negocio; cualquier otra
-      // excepción es un bug del harness y conserva su stack en stderr.
-      if (!(e instanceof Error && e.message.indexOf('salida vacía') !== -1)) {
+      fallosGeneracion.push(e.message);
+      // Solo los errores marcados como esperados son fallos de negocio; cualquier
+      // otra excepción es un bug del harness y conserva su stack en stderr.
+      if (!(e && e.esperadoDeNegocio)) {
         console.error(e.stack || e);
       }
       continue;
@@ -483,10 +487,10 @@ function main() {
 
   // --- reporte ---
   if (ACTUALIZAR) {
-    if (fallos.length) {
-      // Nada se escribe si alguna plantilla falló: test/golden/ conserva el
-      // set anterior completo en lugar de quedar parcialmente regenerado.
-      console.log(`\nNo se reescribe ningún golden: ${fallos.length} falla(s) — test/golden/ conserva el set anterior.`);
+    // Solo un fallo de GENERACIÓN bloquea la escritura: un aviso previo (p.ej.
+    // el conteo de asuntos) no impide regenerar los golden.
+    if (fallosGeneracion.length) {
+      console.log(`\nNo se reescribe ningún golden: ${fallosGeneracion.length} plantilla(s) fallaron al generarse — test/golden/ conserva el set anterior.`);
       for (const f of fallos) console.log(`✗ ${f}`);
       return 1;
     }
@@ -495,6 +499,11 @@ function main() {
       console.log(`  ✓ golden escrito: test/golden/${p.nombre}.txt`);
     }
     console.log(`\nGolden regenerados: ${pendientes.length}/${asuntos.length} asuntos en test/golden/`);
+    if (fallos.length) {
+      console.log(`\nAvisos (${fallos.length}):`);
+      for (const f of fallos) console.log(`✗ ${f}`);
+      return 1;
+    }
     console.log('Ahora ejecute: node test/run.js');
     return 0;
   }

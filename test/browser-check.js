@@ -34,6 +34,10 @@ const CHROME_CANDIDATOS = [
 ];
 
 function encontrarNavegador() {
+  // Instalaciones fuera de las rutas estándar (p.ej. NixOS/Homebrew): ruta
+  // explícita vía APPME_CHROME; nunca se resuelve implícitamente por PATH.
+  const propio = process.env.APPME_CHROME;
+  if (propio && fs.existsSync(propio)) return propio;
   for (const ruta of CHROME_CANDIDATOS) {
     if (fs.existsSync(ruta)) return ruta;
   }
@@ -42,8 +46,9 @@ function encontrarNavegador() {
 
 function construirPagina(extracto, casos) {
   // Invariante ejecutable: el extracto proviene del interior de un <script>
-  // y no debe contener el cierre de tag, que rompería la página de prueba.
-  if (extracto.indexOf('</script') !== -1) {
+  // y no debe contener el cierre de tag (el HTML distingue mayúsculas de
+  // minúsculas aquí), que rompería la página de prueba.
+  if (extracto.toLowerCase().indexOf('</script') !== -1) {
     throw new Error('El extracto contiene "</script": no puede inyectarse en la página de prueba');
   }
   // "<" escapado como \u003c: un caso de prueba contiene "</script>" y
